@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QC Tools — Swayasa Prakarsa</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<button id="nav-toggle" type="button" aria-label="Tampilkan menu" onclick="navSet(false)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<div id="nav-backdrop" onclick="navSet(true)"></div>
+
+<!--  SIDEBAR  -->
+<nav class="nav">
+  <button id="nav-close" type="button" aria-label="Sembunyikan menu" onclick="navSet(true)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="nav-logo">Deo Wibu</div>
+
+  <div class="nav-group">
+    <div class="nav-section">File &amp; Setup</div>
+    <div class="nav-item" id="nav-storage" onclick="goPage('storage')">FILE TERSIMPAN <span class="nav-badge" id="badge">0</span></div>
+    <div class="nav-item" id="nav-lgdb" onclick="goPage('lgdb')">DATABASE PRODUCT</div>
+    <div class="nav-item" id="nav-ffdb" onclick="goPage('ffdb');dbFlyToggle(event)"><span>DATABASE BAHAN</span><svg class="nav-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-section">Label Generator</div>
+    <div class="nav-item active" id="nav-label" onclick="goPage('label')">PRODUK</div>
+    <div class="nav-item" id="nav-lbahan" onclick="goPage('lbahan')">BAHAN BAKU &amp; KEMAS</div>
+    <div class="nav-item" id="nav-trial" onclick="goPage('trial')">TRIAL</div>
+    <div class="nav-item" id="nav-l109" onclick="goPage('l109')">STICKER LABEL A4</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-section">Filter &amp; Pengisian</div>
+    <div class="nav-item" id="nav-batchfill" onclick="goPage('batchfill')">FORMULIR PEMERIKSAAN BAHAN BAKU &amp; KEMAS</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-section">Produksi</div>
+    <div class="nav-item" id="nav-telusur" onclick="goPage('telusur')">TELUSUR BATCH</div>
+    <div class="nav-item" id="nav-manhour" onclick="goPage('manhour')">KALKULATOR MANHOUR</div>
+  </div>
+  <div class="nav-group">
+    <div class="nav-section">Sampling Bobot</div>
+    <div class="nav-item nav-sub" id="nav-bobot-input" onclick="bbNavGo('input');bbFlyToggle(event)"><span>INPUT</span><svg class="nav-caret" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></div>
+    <div class="nav-item nav-sub" id="nav-bobot-output" onclick="bbNavGo('output')">OUTPUT</div>
+    <div class="nav-item nav-sub" id="nav-bobot-pdf" onclick="bbPdfNavClick()">BUKA PDF</div>
+  </div>
+
+  <div style="flex:1"></div>
+  <div class="nav-foot"><span style="font-size:10px;color:#7AAFD4;font-weight:500;letter-spacing:.03em">gamafood tools<br>developed by deomahendra</span><span class="dot dot-gray" id="sdot" style="display:none"></span><span id="sstat" style="display:none"></span></div>
+</nav>
+
+<!--  MAIN  -->
+<main class="main">
+
+<!--  PAGE: LABEL INPUT & CETAK  -->
+<div class="page active" id="page-label">
+
+  <!-- Form Input -->
+  <div class="card">
+    <h2 class="green">Input Data Label</h2>
+    <div id="lg-form-grid" style="display:grid;grid-template-columns:minmax(0,1fr) 128px 80px 124px 163px 177px;gap:8px 8px;align-items:end">
+      <!-- Baris 1 -->
+      <div><label>Nama Produk</label><select id="f-produk" onchange="lgAutofill()" style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:var(--r);font-size:13px;background:var(--surface);color:var(--text)"><option value="">-- Pilih Produk --</option></select></div>
+      <div><label>Quantity (Karton Box)</label><input type="text" id="f-qty-val" placeholder="e.g. 22 box"></div>
+      <div><label>Jumlah Label</label><input type="number" id="f-qty" value="1" min="1" max="50"></div>
+      <div><label>Tanggal Kadaluarsa</label><input type="text" id="f-exp" placeholder="e.g. 04.2026"></div>
+      <div><label>Tanggal Diluluskan</label><input type="date" id="f-release"></div>
+      <div><label>Tanggal Uji Ulang Bahan</label><input type="date" id="f-uji"></div>
+      <!-- Baris 2 -->
+      <div><label>No Bets / Batch No.</label><input type="text" id="f-batch" placeholder="e.g. 26.GM21.003"></div>
+      <div><label>Quantity (Karton Box)</label><input type="text" id="f-qty-val2" placeholder="... box" onblur="lgQty2Fix(this)"></div>
+      <div><label>Jumlah Label</label><input type="number" id="f-qty2" value="1" min="1" max="50"></div>
+      <div><label>Petugas Berwenang</label><input type="text" id="f-staff" placeholder="e.g. DEO"></div>
+      <div><button class="btn btn-green btn-fh" onclick="lgAddToQueue()">Tambahkan ke Antrian</button></div>
+      <div><button class="btn btn-out btn-fh" onclick="lgClearForm()">Reset Form</button></div>
+    </div>
+  </div>
+
+  <!-- Antrian -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin-bottom:0;border-bottom:none;padding-bottom:0">Antrian Label</h2>
+      <button class="btn btn-red" onclick="lgClearQueue()" style="margin:0">Kosongkan Antrian</button>
+    </div>
+    <div style="border-top:2px solid var(--border);padding-top:10px">
+      <div id="queue-list"><div class="queue-empty">Belum ada label di antrian.</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;border-bottom:2px solid var(--border);padding-bottom:7px">
+      <button class="btn btn-green" onclick="printGabungan()" style="flex-shrink:0">Cetak (Portrait A4)</button>
+      <h2 class="green" style="margin-bottom:0;border-bottom:none;padding-bottom:0;white-space:nowrap">Label Diluluskan + Karton Box <span style="color:inherit">+ Sampel Pertinggal</span></h2>
+    </div>
+    <div class="preview-wrap"><div class="preview-inner" id="gabungan-preview"><span style="color:#4a6a58;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Tambahkan label ke antrian untuk preview.</span></div></div>
+  </div>
+
+  <hr class="section-divider">
+
+  <!-- Label Diluluskan -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;border-bottom:2px solid var(--border);padding-bottom:7px">
+      <button class="btn btn-green" onclick="printDil()" style="flex-shrink:0">Cetak (Landscape A4)</button>
+      <h2 class="green" style="margin-bottom:0;border-bottom:none;padding-bottom:0;white-space:nowrap">Label Diluluskan</h2>
+    </div>
+    <div class="preview-wrap"><div class="preview-inner" id="dil-preview"><span style="color:#4a6a58;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Tambahkan label ke antrian untuk preview.</span></div></div>
+  </div>
+
+  <hr class="section-divider">
+
+  <!-- Label Karton Box -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;border-bottom:2px solid var(--border);padding-bottom:7px">
+      <button class="btn btn-green" onclick="printKrt()" style="flex-shrink:0">Cetak (Landscape A4)</button>
+      <h2 class="green" style="margin-bottom:0;border-bottom:none;padding-bottom:0;white-space:nowrap">Label Karton Box</h2>
+    </div>
+    <div class="preview-wrap"><div class="preview-inner" id="krt-preview"><span style="color:#4a6a58;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Tambahkan label ke antrian untuk preview.</span></div></div>
+  </div>
+<div id="gab-queue-list" style="display:none"></div><div id="dil-queue-list" style="display:none"></div><div id="krt-queue-list" style="display:none"></div>
+</div>
+
+<!--  PAGE: DATABASE PRODUK (Label Generator)  -->
+<div class="page" id="page-lgdb" style="display:none;flex-direction:column;flex:1;min-height:0">
+  <div class="card" style="flex-shrink:0;margin-bottom:0;border-bottom:2px solid var(--border2);border-radius:var(--r) var(--r) 0 0">
+    <h2>Tambah / Edit Produk</h2>
+    <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+      <div style="flex:1.5;min-width:160px"><label>Nama Produk</label><input type="text" id="db-nama" style="width:100%"></div>
+      <div style="flex:1;min-width:140px"><label>Nomor Izin</label><input type="text" id="db-izin" placeholder="BPOM RI MD ..." style="width:100%"></div>
+      <div style="flex:0.8;min-width:110px"><label>Kode Batch Prefix</label><input type="text" id="db-kode" placeholder="e.g. GM21" style="width:100%"></div>
+      <div style="flex:0.8;min-width:110px"><label>Quantity (Karton Box)</label><input type="text" id="db-qty" placeholder="e.g. 27 BOX" style="width:100%"></div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button class="btn btn-green" onclick="lgAddProduct()">Simpan</button>
+        <button class="btn btn-out" onclick="lgClearDbForm()">Reset</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="flex:1;overflow-y:auto;border-radius:0 0 var(--r) var(--r);margin-top:0;padding:0"><div id="lg-db-table"></div></div>
+</div>
+
+<!--  PAGE: ISI FORMULIR OTOMATIS (BATCH)  -->
+<div class="page" id="page-batchfill">
+ <div class="bf-grid" id="bf-grid">
+  <div class="card">
+    <h2>Tempel Data dari Google Sheet</h2>
+    <div class="info">
+      Salin 7 kolom berikut dari Google Sheet (tanpa header), lalu tempel di bawah ini — satu baris satu bahan:<br>
+      Tanggal Barang Datang | Kode Bahan | No QC | Nama Bahan Baku | Nama Pemasok | Jumlah Barang Datang | Jumlah Sampling
+    </div>
+    <textarea id="bf-input" placeholder="Tempel data (tab-separated) dari Google Sheet di sini..." style="min-height:160px;font-family:monospace;font-size:11.5px;"></textarea>
+    <div class="btn-row">
+      <button class="btn btn-p" onclick="bfProcess()">Proses &amp; Cek Kecocokan</button>
+      <button class="btn btn-out" onclick="bfClear()">Bersihkan</button>
+      <span class="msg" id="bf-msg"></span>
+    </div>
+  </div>
+
+  <div class="card bf-side" id="bf-preview-section">
+    <h2>Pratinjau &amp; Kecocokan</h2>
+    <div class="stats" id="bf-stats" style="grid-template-columns:1fr">
+      <div class="stat"><div class="stat-n">0</div><div class="stat-l">total baris</div></div>
+      <div class="stat"><div class="stat-n g">0</div><div class="stat-l">cocok</div></div>
+      <div class="stat"><div class="stat-n w">0</div><div class="stat-l">tidak cocok</div></div>
+    </div>
+    <div class="bf-side-foot">
+      <button class="btn btn-p" id="bf-gen-btn" onclick="bfGenerate()" disabled>Generate &amp; Unduh ZIP</button>
+    </div>
+    <div class="prog" id="bf-gen-prog" style="display:none"><div class="pfill" id="bf-gen-fill" style="width:0%"></div></div>
+  </div>
+
+  <div class="card bf-tablecard" id="bf-table-card" style="display:none">
+    <div id="bf-table-wrap" style="overflow-x:auto"></div>
+  </div>
+ </div>
+</div>
+
+<!--  PAGE: FILE TERSIMPAN  -->
+<div class="page" id="page-storage">
+
+  <!-- Backup & Simpan ke HTML -->
+  <div class="card">
+    <h2>Backup &amp; Pulihkan Data Browser</h2>
+    <div class="bk-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+      <div>
+        <div style="font-size:12px;font-weight:800;margin-bottom:4px">1. Ekspor Backup (ZIP)</div>
+        <div style="font-size:11px;color:#444;margin-bottom:6px">Semua data di browser (termasuk semua PDF formulir) disimpan ke satu file ZIP.</div>
+        <button class="btn btn-green" onclick="bkExportZip()">Unduh Backup ZIP</button>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:800;margin-bottom:4px">2. Impor Backup (ZIP)</div>
+        <div style="font-size:11px;color:#444;margin-bottom:6px">Pulihkan data dari file backup. Data di browser ini akan diganti.</div>
+        <input type="file" id="bk-import-file" accept=".zip" style="display:none" onchange="bkImportZip(this)">
+        <button class="btn" onclick="document.getElementById('bk-import-file').click()">Pilih File Backup</button>
+      </div>
+    </div>
+    <div id="bk-msg" style="font-size:11px;margin-top:8px;font-weight:700"></div>
+  </div>
+
+  <!-- Upload Gambar Template -->
+  <div class="card">
+    <h2>Upload Gambar Template Label</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+      <div>
+        <div class="upload-area" id="ua-dil" onclick="document.getElementById('fi-dil').click()">
+          <input type="file" id="fi-dil" accept="image/*" onchange="loadImg('dil',this)">
+          <div style="font-size:12px;font-weight:800;color:#0a0f0c;text-transform:uppercase;letter-spacing:.04em">Diluluskan</div>
+          
+        </div>
+        <div class="upload-status" id="st-dil">BELUM DIUPLOAD</div>
+      </div>
+      <div>
+        <div class="upload-area" id="ua-krt" onclick="document.getElementById('fi-krt').click()">
+          <input type="file" id="fi-krt" accept="image/*" onchange="loadImg('krt',this)">
+          <div style="font-size:12px;font-weight:800;color:#0a0f0c;text-transform:uppercase;letter-spacing:.04em">Karton Box</div>
+          
+        </div>
+        <div class="upload-status" id="st-krt">BELUM DIUPLOAD</div>
+      </div>
+      <div>
+        <div class="upload-area" id="ua-alrg" onclick="document.getElementById('fi-alrg').click()">
+          <input type="file" id="fi-alrg" accept="image/*" onchange="loadImg('alrg',this)">
+          <div style="font-size:12px;font-weight:800;color:#0a0f0c;text-transform:uppercase;letter-spacing:.04em">Alergen</div>
+          
+        </div>
+        <div class="upload-status" id="st-alrg">BELUM DIUPLOAD</div>
+      </div>
+      <div>
+        <div class="upload-area" id="ua-sp" onclick="document.getElementById('fi-sp').click()">
+          <input type="file" id="fi-sp" accept="image/*" onchange="loadImg('sp',this)">
+          <div style="font-size:12px;font-weight:800;color:#0a0f0c;text-transform:uppercase;letter-spacing:.04em">Sampel Pertinggal</div>
+          
+        </div>
+        <div class="upload-status" id="st-sp">BELUM DIUPLOAD</div>
+      </div>
+      <div>
+        <div class="upload-area" id="ua-trial" onclick="document.getElementById('fi-trial').click()">
+          <input type="file" id="fi-trial" accept="image/*" onchange="loadImg('trial',this)">
+          <div style="font-size:12px;font-weight:800;color:#0a0f0c;text-transform:uppercase;letter-spacing:.04em">Trial</div>
+          
+        </div>
+        <div class="upload-status" id="st-trial">BELUM DIUPLOAD</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload Formulir -->
+  <div class="card">
+    <div class="ctitle">Tambah / Update File</div>
+    <div class="drop" id="dropz" onclick="document.getElementById('file-input').click()">
+      <div class="drop-icon">&#8659;</div>
+      <div class="drop-txt">Klik atau drag & drop file formulir</div>
+      <div class="drop-sub">PDF, DOCX — pilih semua sekaligus (Ctrl+A di folder)</div>
+    </div>
+    <input type="file" id="file-input" multiple accept=".pdf,.docx,.doc,.xlsx,.xls">
+    <div id="up-prog" style="display:none;margin-top:10px;">
+      <div class="prog"><div class="pfill" id="up-fill" style="width:0%"></div></div>
+      <div class="msg" id="up-msg" style="margin-top:4px;"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="sec-hd">
+      <div style="display:flex;align-items:center;gap:10px;flex:1">
+        <div class="ctitle" style="margin:0;white-space:nowrap">File tersimpan (<span id="fcount">0</span>)</div>
+        <input type="search" id="fsearch" placeholder="Cari file..." oninput="renderFiles()" style="flex:1;max-width:320px;">
+      </div>
+      <button class="btn btn-d" onclick="clearAllFiles()">Hapus Semua</button>
+    </div>
+    <div class="fscroll" id="flist"><div class="empty">Belum ada file</div></div>
+  </div>
+</div>
+
+<!--  PAGE: DATABASE BAHAN  -->
+<div class="page" id="page-ffdb" style="display:none;flex-direction:column;flex:1;min-height:0">
+  <div style="flex-shrink:0;background:var(--bg)">
+    <div class="add-row">
+      <input type="text" id="new-kode" placeholder="Kode (misal: 001)" style="width:170px;flex:none;">
+      <input type="text" id="new-nama" placeholder="Nama bahan baru..." style="width:220px;flex:none;">
+      <input type="hidden" id="new-kw">
+      <select id="new-alergen" style="width:170px;flex:none;height:32px;padding:5px 30px 5px 8px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;background:var(--surface);color:var(--text);">
+        <option value="0">Non-Alergen</option>
+        <option value="1">Alergen</option>
+      </select>
+      <input type="text" id="new-produkAlergen" placeholder="Untuk produk..." style="flex:1;min-width:200px;">
+      <button class="btn btn-p" onclick="addBahan()">Tambah +</button>
+    </div>
+    <div class="card" style="margin-bottom:0;border-radius:var(--r) var(--r) 0 0;border-bottom:none;padding-bottom:8px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <input type="search" id="dbsearch" placeholder="Cari nama/kode..." oninput="renderBahanDb()" style="width:180px;padding:5px 9px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;background:var(--surface);color:var(--text);">
+        <button class="fchip active" id="fc-all" onclick="setDbFilter('all')">Semua <span id="fc-count-all" style="display:inline-block;font-size:9px;font-weight:800;border-radius:99px;padding:0 5px;margin-left:3px;background:rgba(0,0,0,0.12)"></span></button>
+        <button class="fchip" id="fc-ada" onclick="setDbFilter('ada')">Ada formulir <span id="fc-count-ada" style="display:inline-block;font-size:9px;font-weight:800;border-radius:99px;padding:0 5px;margin-left:3px;background:rgba(0,0,0,0.12)"></span></button>
+        <button class="fchip" id="fc-belum" onclick="setDbFilter('belum')">Belum <span id="fc-count-belum" style="display:inline-block;font-size:9px;font-weight:800;border-radius:99px;padding:0 5px;margin-left:3px;background:rgba(0,0,0,0.12)"></span></button>
+        <button class="fchip" id="fc-alrg" onclick="setDbFilter('alrg')" style="border-color:#eab308;color:#713f12;background:#fef9c3">Alergen <span id="fc-count-alrg" style="display:inline-block;font-size:9px;font-weight:800;border-radius:99px;padding:0 5px;margin-left:3px;background:rgba(0,0,0,0.12)"></span></button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="flex:1;overflow-y:auto;border-radius:0 0 var(--r) var(--r);margin-top:0;padding:0">
+    <div class="dbscroll">
+      <table class="dbtable">
+        <thead><tr>
+          <th style="width:60px">Kode</th>
+          <th style="width:14%">Nama Bahan</th>
+          <th style="width:75px;text-align:center">Alergen</th>
+          <th style="width:110px">Untuk Produk</th>
+          <th style="width:90px">Masa Simpan</th>
+          <th style="width:110px">Kondisi Simpan</th>
+          <th style="width:80px">Formulir</th>
+          <th style="width:55px"></th>
+        </tr></thead>
+        <tbody id="dbtbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-top:8px;gap:8px">
+    <span class="msg" id="reset-msg" style="align-self:center;font-size:11px"></span>
+    <button class="btn btn-d" onclick="resetDbToDefault()" style="font-size:11px">Kosongkan Database Bahan</button>
+  </div>
+</div>
+
+<!--  PAGE: LABEL BAHAN BAKU & BAHAN KEMAS  -->
+<div class="page" id="page-lbahan">
+
+  <!-- Manual tambah bahan + Data Bersama dalam 1 card -->
+  <div class="card" id="lb-global-card">
+    <!-- Baris atas: Tambah Manual -->
+    <h2 class="green">Tambah Bahan Manual</h2>
+    <div style="display:grid;grid-template-columns:120px 1fr 160px;gap:8px;align-items:center;margin-bottom:14px">
+      <select id="lb-m-jenis" onchange="lbPopulateManualSelect()" style="width:100%;padding:7px 8px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;background:var(--surface);color:var(--text)">
+        <option value="bb">Bahan Baku</option>
+        <option value="bk">Bahan Kemas</option>
+      </select>
+      <select id="lb-m-select" style="width:100%;padding:7px 8px;border:1px solid var(--border);border-radius:var(--r);font-size:12px;background:var(--surface);color:var(--text)">
+        <option value="">-- Pilih bahan dari database --</option>
+      </select>
+      <button class="btn btn-green" onclick="lbManualAdd()" style="white-space:nowrap;width:160px;padding:7px 12px;justify-content:center">Tambah ke List +</button>
+    </div>
+
+    <!-- Pemisah -->
+    <hr style="border:none;border-top:1px dashed var(--border);margin-bottom:12px">
+
+    <!-- Baris bawah: Data Bersama -->
+    <h2 class="green">Data Bersama</h2>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr) auto;gap:8px;align-items:end">
+      <div>
+        <label>No Kedatangan</label>
+        <div style="display:flex;align-items:center;gap:4px">
+          <span style="font-size:11px;color:var(--text2);white-space:nowrap">kode /</span>
+          <input type="number" id="lb-g-seq" min="1" max="99" value="1" style="text-align:center" oninput="lbApplyGlobal(true)">
+          <span style="font-size:11px;color:var(--text2);white-space:nowrap">/ thn</span>
+        </div>
+      </div>
+      <div><label>Expired</label><input type="text" id="lb-g-exp" placeholder="e.g. 04.2027 atau -" oninput="lbApplyGlobal(false)"></div>
+      <div><label>Tgl Uji Ulang</label><input type="date" id="lb-g-uji" oninput="lbApplyGlobal(false)"></div>
+      <div><label>Tgl Diluluskan</label><input type="date" id="lb-g-release" oninput="lbApplyGlobal(false)"></div>
+      <div><label>Petugas</label><input type="text" id="lb-g-staff" placeholder="e.g. DEO" oninput="lbApplyGlobal(false)"></div>
+      <div style="display:flex;gap:6px;align-items:flex-end;padding-bottom:1px">
+        <button class="btn btn-out btn-gl" onclick="lbApplyGlobal(true)">Terapkan ke Semua ↺</button>
+        <button class="btn btn-green btn-gl" onclick="lbPrint()">Cetak Semua Label 🖨️</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- List bahan — kiri form, kanan preview -->
+  <div id="lb-items-wrap">
+    <div class="card" style="text-align:center;color:var(--text2);padding:2rem;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.06em">
+      Belum ada bahan. Tempel data di halaman Formulir Bahan Baku &amp; Kemas untuk mulai generate label.
+    </div>
+  </div>
+</div>
+
+<!--  PAGE: LABEL TRIAL  -->
+<div class="page" id="page-trial">
+
+  <!-- Form Input -->
+  <div class="card">
+    <h2 class="green">Input Data Label Trial</h2>
+    <div id="tr-form-grid" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 190px;gap:8px 10px;align-items:end">
+      <!-- Baris 1 -->
+      <div><label>Nama Produk</label><input type="text" id="tr-nama" placeholder="e.g. Sambal Tuna Trial"></div>
+      <div><label>No Bets</label><input type="text" id="tr-bets" placeholder="e.g. T.26.GM__.__"></div>
+      <div><label>Tanggal</label><input type="date" id="tr-tanggal"></div>
+      <div><label>Jumlah Label</label><input type="number" id="tr-qty" value="1" min="1" max="50"></div>
+      <!-- Baris 2 -->
+      <div><label>Asal Trial</label><input type="text" id="tr-asal" placeholder="e.g. gamafood"></div>
+      <div><label>Penyimpanan</label><input type="text" id="tr-simpan" placeholder="e.g. Suhu ruang"></div>
+      <div><label>Paraf</label><input type="text" id="tr-paraf" placeholder="e.g. FITA / EKE / HANIN"></div>
+      <div><button class="btn btn-green btn-fh" onclick="trAddToQueue()">Tambahkan ke Antrian</button></div>
+    </div>
+  </div>
+
+  <!-- Antrian -->
+  <div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <h2 style="margin-bottom:0;border-bottom:none;padding-bottom:0">Antrian Label Trial</h2>
+      <button class="btn btn-red" onclick="trClearQueue()" style="margin:0">Kosongkan Antrian</button>
+    </div>
+    <div style="border-top:2px solid var(--border);padding-top:10px">
+      <div id="tr-queue-list"><div class="queue-empty">Belum ada label di antrian.</div></div>
+    </div>
+  </div>
+
+  <!-- Preview + Cetak -->
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;border-bottom:2px solid var(--border);padding-bottom:7px">
+      <button class="btn btn-green" onclick="trPrint()" style="flex-shrink:0">Cetak (Landscape A4)</button>
+      <h2 class="green" style="margin-bottom:0;border-bottom:none;padding-bottom:0;white-space:nowrap">Label Trial</h2>
+    </div>
+    <div class="preview-wrap"><div class="preview-inner" id="tr-preview"><span style="color:#4a6a58;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">Tambahkan label ke antrian untuk preview.</span></div></div>
+  </div>
+</div>
+
+<!--  PAGE: CETAK LABEL 109  -->
+<div class="page" id="page-l109">
+  <div class="card">
+    <h2 class="green">Sticker Label A4</h2>
+    <div class="l9-fields">
+      <div><label for="l9-name">Nama produk</label><input type="text" id="l9-name" autocomplete="off"></div>
+      <div><label for="l9-batch">Batch</label><input type="text" id="l9-batch" autocomplete="off"></div>
+      <div><label for="l9-prod">Tanggal produksi</label><input type="date" id="l9-prod"></div>
+      <div><label for="l9-exp">Tanggal expired</label><input type="date" id="l9-exp"></div>
+      <div><label for="l9-qty">Jumlah label</label><input type="number" id="l9-qty" min="1" step="1"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;border-bottom:2px solid var(--border);padding-bottom:10px"><button style="flex-shrink:0;width:auto;padding:0 18px!important;height:34px" class="btn btn-green btn-fh" id="l9-print" type="button">Cetak <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg></button><h2 class="green" style="margin:0;border:0;padding:0">Pratinjau</h2><span id="l9-info" hidden></span></div>
+    <div class="l9-preview" id="l9-preview"><div id="l9-pages"></div></div>
+  </div>
+
+</div>
+<!--  PAGE: KALKULATOR MANHOUR  -->
+<div class="page" id="page-manhour">
+  <div class="mh-wrap">
+    <div class="card">
+      <h2 class="green">Kalkulator Manhour</h2>
+      <div class="mh-top">
+        <div><label for="mh-tpl">Produk</label><select id="mh-tpl"></select></div>
+        <div><label for="mh-batch">Batch</label><input type="text" id="mh-batch" placeholder="mis. 26.GM22.001" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <div class="card" id="mh-editBox" hidden>
+      <label id="mh-eTitle">Kegiatan (satu per baris)</label>
+      <textarea id="mh-eActs" rows="8"></textarea>
+      <div class="mh-bar" style="margin-top:10px">
+        <button class="btn btn-red" id="mh-eDel" type="button" hidden>Hapus template</button>
+        <span style="display:flex;gap:8px;margin-left:auto"><button class="btn btn-out" id="mh-eCancel" type="button">Batal</button><button class="btn" id="mh-eSave" type="button">Simpan</button></span>
+      </div>
+    </div>
+
+    <div class="card mh-tcard">
+      <table class="mh-table">
+        <colgroup><col><col style="width:10%"><col style="width:16%"><col style="width:16%"><col style="width:12%"><col style="width:14%"></colgroup>
+        <thead><tr><th class="l">Kegiatan</th><th>Pekerja</th><th>Mulai</th><th>Selesai</th><th>Durasi</th><th>Manhour</th></tr></thead>
+        <tbody id="mh-tb"></tbody>
+      </table>
+      <div class="mh-hasil"><label for="mh-hasil">Hasil produksi</label><div class="mh-hasil-in"><input type="text" id="mh-hasil" inputmode="decimal" autocomplete="off"><span>unit</span></div></div>
+      <div class="mh-total in">
+      <div class="mh-trow"><div class="mh-tl">Total manhour</div><div class="mh-tv" id="mh-tot">0.00</div></div>
+      <div class="mh-trow"><div class="mh-tl">Produktivitas</div><div class="mh-tv mh-tvd" id="mh-prod">–</div></div>
+    </div>
+    </div>
+
+    <div class="card mh-btns">
+      <button class="btn" id="mh-btnCopy" type="button">Salin</button>
+      <button class="btn btn-out" id="mh-btnHist" type="button">Riwayat <span id="mh-histN"></span></button>
+      <button class="btn" id="mh-btnSave" type="button">Simpan</button>
+      <button class="btn btn-out" id="mh-btnEdit" type="button">Edit template</button>
+      <button class="btn btn-red" id="mh-btnClear" type="button">Kosongkan</button>
+    </div>
+    <div class="card mh-hist" id="mh-hist" hidden>
+      <div class="mh-hist-top"><h3>Riwayat tersimpan</h3><button class="btn btn-out" id="mh-histClose" type="button">Tutup</button></div>
+      <input type="text" id="mh-histQ" placeholder="Cari produk / batch" autocomplete="off">
+      <div id="mh-histList"></div>
+    </div>
+  </div>
+</div>
+<!--  PAGE: TELUSUR BATCH  -->
+<div class="page" id="page-telusur">
+  <div class="card" id="tb-c0">
+    <h2 class="green">Telusur Batch</h2>
+    <div class="upload-area" id="tb-drop" tabindex="0" role="button">
+      <div class="tb-dt">Tarik file kartu stok (.xlsx) ke sini, atau klik untuk memilih</div>
+      <div class="tb-ds">Unduh dari Google Sheets lewat File, Download, Microsoft Excel (.xlsx). Data diproses di browser ini dan tidak dikirim ke mana pun.</div>
+      <input id="tb-file" type="file" accept=".xlsx,.xlsm">
+    </div>
+    <div id="tb-status"></div>
+  </div>
+  <div id="tb-work" style="display:none">
+    <div class="card">
+      <h2 class="green">Telusur Batch</h2>
+      <div class="tb-bar">
+        <div class="tb-seg" role="group" aria-label="Arah telusur"><button id="tb-m1" class="tb-on" type="button">Produk ke bahan</button><button id="tb-m2" type="button">Bahan ke produk</button></div>
+        <div class="tb-f"><label id="tb-lbl" for="tb-q">Batch produk</label><input id="tb-q" class="qs-combo" type="text" data-qs-list="tbList1" autocomplete="off" placeholder="ketik atau pilih kode batch" onfocus="this.select();qsComboOpen(this)" onclick="qsComboOpen(this)" oninput="qsComboInput(this)"></div>
+        <div class="tb-f" id="tb-f2" style="display:none"><label for="tb-q2">Batch kedatangan (opsional)</label><input id="tb-q2" class="qs-combo" type="text" data-qs-list="tbList2" autocomplete="off" placeholder="pilih batch kedatangan" onfocus="this.select();qsComboOpen(this)" onclick="qsComboOpen(this)" oninput="qsComboInput(this)"></div>
+      </div>
+      <div class="tb-bar" style="margin-top:10px;display:none">
+        <button class="btn" id="tb-cp" type="button">Salin tabel</button>
+        <label class="tb-chk"><input type="checkbox" id="tb-hd" checked> sertakan judul kolom</label>
+        <button class="btn" id="tb-xp" type="button">Ekspor ke Excel</button>
+        <button class="btn" id="tb-pr" type="button">Cetak</button>
+        <button class="btn btn-out" id="tb-chg" type="button">Ganti file</button>
+      </div>
+      <div class="tb-chips" id="tb-chips"></div>
+      <div id="tb-warn"></div>
+      <div id="tb-info" style="display:none"></div>
+    </div>
+    <div class="card tb-rescard">
+      <h2 class="green" style="display:none">Hasil Telusur</h2>
+      <p class="tb-hint">Tarik di tabel untuk memilih sel lalu tekan Ctrl+C. Ctrl+klik judul kolom memilih satu kolom penuh; klik judul untuk mengurutkan. <b id="tb-tip"></b></p>
+      <div class="tb-wrap" id="tb-det"></div>
+    </div>
+  </div>
+  <div id="tb-mod" role="dialog" aria-modal="true" aria-labelledby="tb-mt"><div class="tb-mbox"><div class="tb-mh"><div><b id="tb-mt"></b><small id="tb-ms"></small></div><button class="btn" id="tb-mx" type="button">Tutup</button></div><div class="tb-mwrap" id="tb-mb"></div></div></div>
+</div>
+</main>
+
+
+<!-- PAGE: SAMPLING BOBOT (fixed overlay, right of nav) -->
+<div id="page-bobot" style="display:none;position:fixed;top:0;left:238px;right:0;bottom:0;z-index:10;flex-direction:row;background:#EEF4FA;">
+  <input type="file" id="bb-file-input" accept="image/*" style="display:none" onchange="bbLoadImg(event)">
+  <input type="file" id="bb-pdf-input" accept="application/pdf,.pdf" style="display:none" onchange="bbOpenPdf(event)">
+  <!-- Tool Sidebar -->
+  <!-- Work Area -->
+  <div id="bb-main">
+    <!-- Upload Prompt -->
+    <div id="bb-upload-prompt">
+      <div id="bb-upload-prompt-inner">
+        <button class="btn btn-green" id="bb-up-btn" style="font-size:1rem;padding:14px 32px;border-radius:10px"
+          onclick="document.getElementById('bb-file-input').click()">UPLOAD FOTO FORMULIR 📷</button>
+      </div>
+    </div>
+    <!-- Work Canvas -->
+    <div id="bb-work-area">
+      <div id="bb-ruler-top"></div>
+      <div id="bb-ruler-left"></div>
+      <div id="bb-img-wrap">
+        <img id="bb-img-el" src="" alt="">
+        <canvas id="bb-ov-canvas"></canvas>
+        <div id="bb-input-layer"></div>
+        <div id="bb-crop-btn-overlay">
+          <button class="btn btn-green" style="font-size:.82rem;padding:8px 18px;border-radius:6px;box-shadow:0 2px 8px #0004" onclick="bbApplyPersp()">Crop Tabel</button>
+        </div>
+      </div>
+    </div>
+    <!-- PDF Viewer Panel -->
+    <div id="bb-panel-pdf">
+      <input type="file" id="bb-view-input" accept="application/pdf,.pdf" style="display:none" onchange="bbViewPdf(event)">
+      <div id="bb-pdf-body">
+        <div id="bb-pdf-empty"><button class="bb-pdf-btn big" onclick="document.getElementById('bb-view-input').click()">PILIH FILE PDF 📂</button></div>
+        <div id="bb-pdf-view-out"></div>
+        <div id="bb-pdf-pages"></div>
+      </div>
+    </div>
+    <!-- Output Panel -->
+    <div id="bb-panel-output">
+      <div id="bb-out-left">
+        <div id="bb-stats-row">
+          <div id="bb-produk-cell">
+            <div class="bb-stat-lbl">Produk</div>
+            <input id="bb-produk" type="text" autocomplete="off" oninput="bbProdukChange();qsComboInput(this)" onfocus="this.select();qsComboOpen(this)" onclick="qsComboOpen(this)" onblur="this.scrollLeft=0"> 
+          </div>
+          <div id="bb-batch-cell">
+            <div class="bb-stat-lbl">Batch</div>
+            <input id="bb-batch" type="text" oninput="bbSetBatch()">
+          </div>
+          <div id="bb-spec-cell">
+            <div class="bb-stat-lbl">Spesifikasi <span style="text-transform:none">(g)</span></div>
+            <div class="bb-spec-in">
+              <input id="bb-spec-min" type="text" inputmode="decimal" oninput="bbSetSpec()"><span class="bb-spec-dash">-</span><input id="bb-spec-max" type="text" inputmode="decimal" oninput="bbSetSpec()">
+            </div>
+          </div>
+        </div>
+        <div id="bb-out-display"></div>
+        <textarea id="bb-copy-src" style="position:absolute;left:-9999px" readonly></textarea>
+        <div id="bb-btn-row" style="display:flex;flex-shrink:0;">
+          <button class="bb-copy-btn" id="bb-copy-btn" onclick="bbDoCopy('raw')" style="flex:1;border-right:1px solid rgba(255,255,255,.2);">Salin Raw 📋</button>
+          <button class="bb-copy-btn" id="bb-copy-spec-btn" onclick="bbDoCopy('spec')" style="flex:1;border-right:1px solid rgba(255,255,255,.2);">Salin Sesuai Spek 📋</button>
+          <button class="bb-copy-btn" id="bb-dl-btn" onclick="bbDownloadPDF()" style="flex:1;">Download PDF ⬇</button>
+
+        </div>
+      </div>
+      <div id="bb-out-right">
+        <div id="bb-out-top"><div class="bb-stats-bar" id="bb-stats-bar"></div>
+          <div id="bb-datecell" title="Pilih tanggal"><div class="bb-stat-lbl">Tanggal</div><div class="bb-stat-val"><span id="bb-date-txt">dd/mm/yy</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#073C64" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></div>
+            <input type="date" id="bb-date" onchange="bbDateSet(this.value)" onclick="bbDateOpen(this)"></div></div>
+        <div id="bb-out-charts"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="qs-pop"></div>
+<div id="db-fly" class="fly-menu">
+  <button data-t="bb" class="on" onclick="switchBahanTab('bb');dbFlyClose()">Bahan Baku</button>
+  <button data-t="bk" onclick="switchBahanTab('bk');dbFlyClose()">Bahan Kemas</button>
+</div>
+<div id="bb-fly">
+  <button id="bb-seg-1" class="on" onclick="bbNavGo('input1');bbFlyClose()">Sampling 1</button>
+  <button id="bb-seg-2" onclick="bbNavGo('input2');bbFlyClose()">Sampling 2</button>
+  <div class="bb-fly-sep"></div>
+  <button onclick="bbSaveGrid();bbFlyClose()" title="Simpan posisi grid untuk dipakai otomatis pada tabel berikutnya">Simpan Grid</button>
+  <button onclick="bbResetGrid();bbFlyClose()" title="Kembalikan grid ke posisi awal">Reset Grid</button>
+</div>
+<div id="bb-pdf-toast" title="Klik untuk menutup" onclick="this.style.display='none'" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;max-width:min(560px,92vw);background:#073C64;color:#fff;border-radius:10px;padding:11px 16px;font-size:12px;font-weight:600;box-shadow:0 6px 24px #0005;line-height:1.5"></div>
+
+<!-- PDF Preview Modal -->
+<div class="pdf-modal" id="pdf-modal" onclick="if(event.target===this)closePdfModal()">
+  <div class="pdf-modal-box">
+    <div class="pdf-modal-head">
+      <span class="pdf-modal-title" id="pdf-modal-title">—</span>
+      <button class="pdf-modal-close" onclick="closePdfModal()">✕</button>
+    </div>
+    <iframe class="pdf-modal-frame" id="pdf-modal-frame" src=""></iframe>
+  </div>
+</div>
+
+<!-- Libraries (loaded first) -->
+<script src="xlsx.full.min.js"></script>
+<!-- Application logic -->
+<script src="script.js"></script>
+</body>
+</html>
