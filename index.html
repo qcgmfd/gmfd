@@ -178,7 +178,24 @@
 
 <!--  PAGE: FILE TERSIMPAN  -->
 <div class="page" id="page-storage">
-
+<!-- Backup Data Teks (ringan) -->
+  <div class="card">
+    <h2>Backup Data Teks (Ringan)</h2>
+    <div class="bk-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">
+      <div>
+        <div style="font-size:12px;font-weight:800;margin-bottom:4px">Unduh Backup Data</div>
+        <div style="font-size:11px;color:#444;margin-bottom:6px">Hanya data tulisan: produk &amp; kode batch, bahan baku &amp; bahan kemas (nama, kode, kata kunci, alergen, masa simpan), serta pengaturan dan template Manhour. Tanpa PDF dan gambar, jadi file kecil.</div>
+        <button class="btn btn-green" onclick="bkExportText()">Unduh Backup Data (.zip)</button>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:800;margin-bottom:4px">Pulihkan Data</div>
+        <div style="font-size:11px;color:#444;margin-bottom:6px">Memuat file backup .zip (termasuk backup ZIP lama) &mdash; hanya data tulisannya. PDF formulir dan gambar template di browser ini tidak diubah.</div>
+        <input type="file" id="bk-text-file" accept=".zip" style="display:none" onchange="bkImportText(this)">
+        <button class="btn" onclick="document.getElementById('bk-text-file').click()">Pilih File Backup</button>
+      </div>
+    </div>
+    <div id="bk-text-msg" style="font-size:11px;margin-top:8px;font-weight:700"></div>
+  </div>
   <!-- Backup & Simpan ke HTML -->
   <div class="card">
     <h2>Backup &amp; Pulihkan Data Browser</h2>

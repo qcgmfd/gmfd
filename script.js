@@ -2964,6 +2964,43 @@ async function bkImportZip(inp){
     setTimeout(()=>location.reload(),700);
   }catch(e){console.error(e);bkMsg('Gagal impor: '+e.message,true);}
 }
+/* ── Backup data teks (ringan): produk, bahan, pengaturan — tanpa PDF & gambar ── */
+function bkTextMsg(t,err){const e=document.getElementById('bk-text-msg');if(e){e.textContent=t;e.style.color=err?'#b00020':'#073C64';}}
+function bkOnlyText(o){/* buang field berisi gambar (data:) / blob / nilai sangat besar */
+  const c={};Object.keys(o||{}).forEach(k=>{const v=o[k];
+    if(v instanceof Blob||v instanceof ArrayBuffer)return;
+    if(typeof v==='string'&&(v.indexOf('data:')===0||v.length>20000))return;
+    c[k]=v;});return c;}
+function bkTextSettings(){const all=bkGetSettings(),o={};Object.keys(all).forEach(k=>{if(k==='qc_nav_hidden')return;if(typeof all[k]==='string'&&all[k].length>200000)return;o[k]=all[k];});return o;}
+async function bkExportText(){
+  try{
+    const data={meta:{app:'QC_TOOL',type:'text',version:1,date:new Date().toISOString()},
+      bahan:(await getAll('bahan')).map(bkOnlyText),lgprod:(await getAll('lgprod')).map(bkOnlyText),settings:bkTextSettings()};
+    const zip=new JSZip();zip.file('data.json',JSON.stringify(data));
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    bkDownload(blob,'QC_TOOL_data_'+bkStamp()+'.zip');
+    bkTextMsg('Backup data diunduh: '+data.lgprod.length+' produk, '+data.bahan.length+' bahan.');
+  }catch(e){console.error(e);bkTextMsg('Gagal membuat backup: '+e.message,true);}
+}
+async function bkImportText(inp){
+  const f=inp.files[0];inp.value='';if(!f)return;
+  try{
+    let data;
+    if(/\.zip$/i.test(f.name)){const zip=await JSZip.loadAsync(f);const dj=zip.file('data.json');if(!dj)throw new Error('data.json tidak ditemukan');data=JSON.parse(await dj.async('string'));}
+    else data=JSON.parse(await f.text());
+    if(!data||(!Array.isArray(data.bahan)&&!Array.isArray(data.lgprod)))throw new Error('Bukan file backup QC Tool');
+    const bahan=(data.bahan||[]).map(bkOnlyText),prod=(data.lgprod||[]).map(bkOnlyText);
+    if(!confirm('Muat data tulisan dari backup ini? Database produk ('+prod.length+') dan bahan ('+bahan.length+') di browser ini akan DIGANTI. PDF dan gambar tidak diubah.'))return;
+    bkTextMsg('Memuat data…');
+    await clr('bahan');await clr('lgprod');
+    for(const x of bahan)await put('bahan',x);
+    for(const x of prod)await put('lgprod',x);
+    const st={};Object.keys(data.settings||{}).forEach(k=>{if(k!=='qc_nav_hidden'&&typeof data.settings[k]==='string'&&data.settings[k].length<=200000)st[k]=data.settings[k];});
+    bkSetSettings(st,false);
+    bkTextMsg('Data dimuat. Memuat ulang…');
+    setTimeout(()=>location.reload(),600);
+  }catch(e){console.error(e);bkTextMsg('Gagal memuat: '+e.message,true);}
+}
 // ═══════════════════════════════════════════════════════════════
 //  INIT
 // ═══════════════════════════════════════════════════════════════
