@@ -3184,8 +3184,8 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(render);
     var jam=(b-a)/60; return {jam:jam,mh:jam*o};
   }
 
-  function renderSelect(){
-    $('tpl').innerHTML=vis().map(function(t){return '<option value="'+t.id+'"'+(t.id===S.cur?' selected':'')+'>'+esc(t.nama)+'</option>'}).join('');
+function renderSelect(){
+    $('tpl').innerHTML=vis().map(function(t){var k=kodeOf(t.nama);return '<option value="'+t.id+'"'+(t.id===S.cur?' selected':'')+'>'+esc(k?'['+k+'] '+t.nama:t.nama)+'</option>'}).join('');
   }
   function renderRows(){
     var t=curT(),v=vals(); $('hasil').value=hasilOf();
